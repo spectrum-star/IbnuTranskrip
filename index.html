@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IbnuTranskrip</title>
+<meta name="description" content="IbnuTranskrip: aplikasi web open source untuk mentranskrip audio wawancara berbahasa Indonesia menjadi teks. Whisper berjalan di browser Anda, lengkap dengan cap waktu, pemisahan pembicara, transkrip langsung, ringkasan AI, dan ekspor ke Word, TXT, SRT, VTT.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="IbnuTranskrip — Transkrip Audio ke Teks">
+<meta property="og:description" content="Transkripsi audio bahasa Indonesia yang berjalan di browser: rekaman tidak dikirim ke server.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo.png">
+<script>window.coi={coepCredentialless:()=>true,quiet:true}</script>
+<script src="coi-serviceworker.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="css/style.css">
+<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app">
+ <div class="mtop"><button class="gh" id="menuB" aria-label="Daftar transkrip">☰</button><div class="brand"><img class="logo" src="assets/logo.png" alt=""><span>IBNUTRANSKRIP</span></div></div>
+ <aside class="sb" id="sb">
+  <div class="brand"><img class="logo" src="assets/logo.png" alt=""><span>IBNUTRANSKRIP</span></div>
+  <button class="pri new" id="newB" type="button">+ Transkrip baru</button>
+  <button class="new" id="liveNew" type="button" style="margin-top:-2px"><span class="rdot"></span>Transkrip langsung</button>
+  <div class="meander" style="margin:4px 14px 10px"></div>
+  <div class="sbh">Transkrip saya</div>
+  <div id="plist"></div>
+  <div class="sbf">
+   <button class="gh" id="modelB" type="button"><span class="dot" id="mDot"></span><span id="mLbl">Model Whisper</span></button>
+   <button class="gh" id="aiB" type="button"><span class="dot" id="aiDot"></span><span id="aiLbl">Pengaturan AI</span></button>
+   <div class="motto2">Scripta manent.</div>
+   <div class="sm mut" style="padding:0 12px">Audio diproses di perangkat Anda.</div>
+  </div>
+ </aside>
+
+ <div class="main">
+  <div class="scr" id="scr">
+
+   <section class="newv" id="viewNew">
+    <h1>Transkrip Audio ke Teks</h1>
+    <div class="meander" style="margin:16px 0 0"></div>
+    <p class="motto">Verba volant, scripta manent <span>— ucapan berlalu, tulisan tetap tinggal.</span></p>
+    <p>Unggah rekaman wawancara, rapat atau liputan. Whisper menuliskannya lengkap dengan cap waktu, lalu AI membantu merapikan dan meringkas.</p>
+    <label class="drop" id="drop">
+     <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm,.mp4">
+     <span class="ic">↑</span>
+     <b>Klik untuk memilih atau seret file audio</b>
+     <span class="mut sm">MP3, M4A, WAV · file tetap di perangkat Anda</span>
+    </label>
+    <div class="picked" id="picked" hidden><span class="mut">♪</span><b id="fname"></b><span class="mut sm" id="fsize"></span></div>
+    <div class="opts">
+     <div><label for="lang">Bahasa</label><select id="lang"><option value="indonesian" selected>Indonesia</option><option value="english">Inggris</option><option value="malay">Melayu</option><option value="">Deteksi otomatis</option></select></div>
+     <div><label for="nspk">Jumlah pembicara</label><select id="nspk"><option value="0">Deteksi otomatis</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5 atau lebih</option></select></div>
+     <div><label for="mSel">Model</label><select id="mSel"><option value="small">Akurat (Whisper small)</option><option value="base">Cepat (Whisper base)</option><option value="gpu" id="gpuSel">Kartu grafis (WebGPU, percobaan)</option></select></div>
+    </div>
+    <div class="hint" id="mHint" hidden><span>ⓘ</span><span><span id="mHintT">Model akan diunduh otomatis saat pertama dipakai.</span> <button type="button" class="gh" id="mHintB" style="min-height:28px;padding:0 6px;text-decoration:underline">Pengaturan model</button></span></div>
+    <button class="pri go" id="go" type="button" disabled>Transkrip</button>
+    <div class="or"><span>atau</span></div>
+    <div class="livecard">
+     <div><b>Transkrip langsung untuk wawancara</b><span class="mut sm">Bicara di depan laptop; teks muncul saat itu juga. Tekan tombol pembicara saat giliran bicara berganti.</span></div>
+     <button type="button" class="pri" id="liveGo"><span class="rdot w"></span>Mulai wawancara langsung</button>
+    </div>
+    <div class="sm mut" id="liveNote" style="margin-top:8px"></div>
+    <div class="feat">
+     <div><span class="rn">I</span><b>Cap waktu per kalimat</b><span>Klik kalimat mana pun untuk memutar bagian rekamannya.</span></div>
+     <div><span class="rn">II</span><b>Pembicara</b><span>AI mengenali siapa yang berbicara; nama bisa diganti.</span></div>
+     <div><span class="rn">III</span><b>Ringkasan &amp; notulen</b><span>Ringkasan umum, notulen rapat, kasus, atau wawancara.</span></div>
+     <div><span class="rn">IV</span><b>Ekspor</b><span>Word (.docx), .txt, subtitle .srt dan .vtt, atau salin.</span></div>
+    </div>
+   </section>
+
+   <div class="proj" id="viewProj" hidden>
+    <div class="ed">
+     <div class="ph">
+      <div style="flex:1;min-width:200px"><input id="title" aria-label="Judul transkrip"></div>
+      <button class="gh" id="delB" type="button">Hapus</button>
+     </div>
+     <div class="pmeta" id="pmeta"></div>
+     <div class="tb">
+      <button type="button" id="undo" disabled title="Batalkan">↶ Batalkan</button>
+      <button type="button" id="findB">Cari &amp; ganti</button>
+      <button type="button" class="aib" data-k="rapi">✦ Rapikan</button>
+      <button type="button" class="aib" data-k="tanya" title="Memecah blok panjang menjadi giliran Pewawancara dan Narasumber">✦ Pisahkan tanya-jawab</button>
+      <button type="button" class="aib" data-k="bicara">✦ Kenali pembicara</button>
+      <span class="sp"></span>
+      <button type="button" id="stopAI" hidden>Hentikan AI</button>
+      <button type="button" class="pri" id="expB">Ekspor ▾</button>
+     </div>
+     <div class="findbar" id="findbar" hidden>
+      <input id="fq" placeholder="Cari kata…" aria-label="Cari">
+      <input id="fr" placeholder="Ganti dengan…" aria-label="Ganti dengan">
+      <span class="sm mut" id="fn"></span>
+      <button type="button" id="frAll">Ganti semua</button>
+      <button type="button" class="gh" id="fClose" aria-label="Tutup">✕</button>
+     </div>
+     <div id="aiS" role="status"></div>
+     <div class="live" id="live" hidden>
+      <div class="lrow"><button type="button" class="pri" id="recB"><span class="rdot w"></span><span id="recL">Mulai mendengarkan</span></button><span id="recT">0:00</span><span id="recS" role="status"></span></div>
+      <div class="spkbar" id="spkbar"></div>
+      <div class="lrow sm mut"><span style="flex:1 1 260px">Tekan angka 1, 2, 3… untuk ganti pembicara. Suara diubah jadi teks oleh pengenal suara Chrome/Edge (layanan Google/Microsoft).</span><label class="sm" style="margin:0;display:inline-flex;gap:6px;align-items:center;cursor:pointer;color:var(--ink)"><input type="checkbox" id="recAud" checked style="width:18px;height:18px">Rekam suara juga</label><label class="sm" style="margin:0;display:inline-flex;gap:6px;align-items:center;cursor:pointer;color:var(--ink)"><input type="file" id="attF" accept="audio/*,.mp3,.m4a,.wav" style="display:none"><span style="text-decoration:underline">Lampirkan rekaman audio</span></label></div>
+     </div>
+     <div class="prog" id="prog" hidden>
+      <div class="row"><b id="progT" style="font-weight:600">Menyiapkan…</b><button type="button" id="cancel">Hentikan</button></div>
+      <div class="bar"><i id="barI"></i></div>
+      <div class="sm mut" id="progS" style="margin-top:6px"></div>
+     </div>
+     <div id="segs"></div>
+     <div class="seg" id="partial" hidden><span class="ts"><span class="dot" id="pDot"></span>…</span><div class="tx" id="pTx"></div></div>
+    </div>
+    <aside class="side">
+     <div class="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-t="sumP">Ringkasan</button>
+      <button type="button" role="tab" aria-selected="false" data-t="infoP">Info</button>
+      <button type="button" role="tab" aria-selected="false" data-t="spkP">Pembicara</button>
+     </div>
+     <div id="sumP">
+      <div class="fields">
+       <div><label for="sumType">Jenis</label><select id="sumType"><option value="umum">Ringkasan umum</option><option value="rapat">Notulen rapat</option><option value="kasus">Ringkasan pengaduan / kasus</option><option value="wawancara">Ringkasan wawancara penelitian</option></select></div>
+       <button type="button" class="pri aib" data-k="ringkas" style="justify-content:center">✦ Buat ringkasan</button>
+       <textarea id="sum" placeholder="Ringkasan akan muncul di sini. Anda juga bisa menulis sendiri; isinya ikut diekspor ke .txt."></textarea>
+      </div>
+     </div>
+     <div id="infoP" hidden>
+      <div class="fields">
+       <div><label for="m_nar">Narasumber</label><input id="m_nar" placeholder="Nama"></div>
+       <div><label for="m_pw">Pewawancara / penyusun</label><input id="m_pw" placeholder="Nama"></div>
+       <div><label for="m_tgl">Tanggal</label><input id="m_tgl" type="date"></div>
+       <div><label for="m_top">Topik</label><input id="m_top" placeholder="mis. rapat koordinasi"></div>
+       <div><label for="m_kata">Nama &amp; istilah khusus</label><textarea id="m_kata" rows="3" placeholder="mis. Alor, Kupang, P3MI, Yohanes"></textarea><div class="sm mut" style="margin-top:4px">Dipakai AI saat merapikan agar ejaan nama dan istilah benar.</div></div>
+      </div>
+     </div>
+     <div id="spkP" hidden>
+      <div class="fields" id="spkList"></div>
+      <button type="button" id="spkAdd" style="margin-top:10px">+ Tambah pembicara</button>
+      <p class="sm mut">Klik titik berwarna di samping cap waktu untuk mengganti pembicara satu kalimat, atau klik nama di atas paragraf untuk seluruh paragraf.</p>
+     </div>
+    </aside>
+   </div>
+  </div>
+
+  <div class="player" id="player" aria-disabled="true">
+   <button type="button" class="pri" id="playB" aria-label="Putar">▶</button>
+   <span class="ptime"><span id="tCur">0:00</span> / <span id="tDur">0:00</span></span>
+   <canvas id="wave" aria-label="Gelombang suara; klik untuk melompat"></canvas>
+   <div class="pctl">
+    <button type="button" class="gh skip" id="back" title="Mundur 5 detik">−5</button>
+    <button type="button" class="gh skip" id="fwd" title="Maju 5 detik">+5</button>
+    <select id="spd" aria-label="Kecepatan"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+   </div>
+   <audio id="aud" preload="metadata" hidden></audio>
+  </div>
+ </div>
+</div>
+
+<div class="ov" id="mdlDlg" hidden>
+ <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mdlH">
+  <div class="dh"><h2 id="mdlH">Model Whisper</h2><button type="button" class="gh" data-close aria-label="Tutup">✕</button></div>
+  <p class="sm mut" style="margin:0">Model diunduh otomatis dari Hugging Face saat pertama dipakai, lalu tersimpan di browser ini. Rekaman Anda tidak pernah dikirim ke server.</p>
+  <label class="mopt"><input type="radio" name="mdl" value="small"><span><b>Akurat</b> · Whisper small, 249 MB<br><span class="mut sm">Disarankan untuk bahasa Indonesia.</span></span><em id="mst_small"></em></label>
+  <label class="mopt"><input type="radio" name="mdl" value="base"><span><b>Cepat</b> · Whisper base, 77 MB<br><span class="mut sm">Sekitar 2–3× lebih cepat, lebih banyak kata meleset.</span></span><em id="mst_base"></em></label>
+  <label class="mopt" id="gpuOpt"><input type="radio" name="mdl" value="gpu"><span><b>Kartu grafis</b> · WebGPU, percobaan, <span id="gpuMB">±410 MB</span><br><span class="mut sm" id="gpuNote">Akurasi setara Akurat, tetapi dihitung oleh kartu grafis laptop sehingga bisa jauh lebih cepat.</span></span><em id="mst_gpu"></em></label>
+  <div id="mSteps" style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap"><span class="sm mut" id="mWill"></span><button type="button" id="mPre">Unduh sekarang</button></div>
+  <div id="mDone" hidden style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap"><span style="color:var(--ok);font-weight:600" id="mOk"></span><button type="button" id="mDel">Hapus dari browser</button></div>
+  <div id="mS" role="status"></div>
+  <div id="gTest" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" id="gRun">Uji kartu grafis</button><button type="button" class="gh" id="gCopy" hidden>Salin hasil</button><span class="sm mut" id="gS"></span></div>
+   <pre id="gOut" hidden style="white-space:pre-wrap;font-size:13px;background:var(--soft);border:1px solid var(--line);padding:10px;margin:10px 0 0;max-height:240px;overflow:auto"></pre>
+  </div>
+ </div>
+</div>
+<div class="ov" id="aiDlg" hidden>
+ <form class="dlg" id="aiF" role="dialog" aria-modal="true" aria-labelledby="aiH">
+  <div class="dh"><h2 id="aiH">Pengaturan AI · Gemini</h2><button type="button" class="gh" data-close aria-label="Tutup">✕</button></div>
+  <p class="sm mut" style="margin:0">Tombol AI (Rapikan, Pisahkan tanya-jawab, Kenali pembicara, Ringkasan) memakai Google Gemini dengan kunci API milik Anda sendiri. Kunci hanya disimpan di browser ini. Teks transkrip yang diproses AI dikirim langsung ke Google.</p>
+  <ol class="ms">
+   <li>Buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, masuk dengan akun Google, lalu tekan <i>Create API key</i>.</li>
+   <li>Salin kuncinya dan tempel di bawah ini.</li>
+  </ol>
+  <div class="fields" style="margin-top:12px">
+   <div><label for="aiKey">Kunci API Gemini</label><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></div>
+   <div><label for="aiModel">Model</label><input id="aiModel" spellcheck="false" placeholder="gemini-flash-latest"><div class="sm mut" style="margin-top:4px">Biarkan <b>gemini-flash-latest</b> agar selalu memakai versi Flash terbaru. Contoh lain: gemini-3.5-flash-lite (lebih hemat kuota).</div></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px"><button type="button" id="aiDel">Hapus kunci</button><button type="button" id="aiTest">Uji kunci</button><button class="pri" type="submit">Simpan</button></div>
+  <div class="sm" id="aiT" role="status" style="margin-top:10px;min-height:20px"></div>
+ </form>
+</div>
+<div class="ov" id="askDlg" hidden>
+ <form class="dlg" id="askF" style="width:min(420px,100%)">
+  <h2 id="askH"></h2>
+  <input id="askI" style="margin:10px 0 14px">
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-close>Batal</button><button class="pri" type="submit">Simpan</button></div>
+ </form>
+</div>
+<div class="menu" id="menu" hidden role="menu"></div>
+<div id="msg" role="status" hidden></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
